@@ -85,6 +85,10 @@ h2{font-size:15px;font-weight:700;color:var(--mute);letter-spacing:.12em;margin:
 .g-R{background:linear-gradient(135deg,#56618c,#353e66)}.g-T{background:linear-gradient(135deg,#d6457a,#a32a59)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
 .pt{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;background:var(--panel);font-size:11.5px;text-align:center;line-height:1.2;overflow-wrap:anywhere}
+.pt{position:relative}
+.mv{flex:none;width:40px;height:40px;background:var(--raise);font-size:19px;font-weight:700;line-height:1}
+.mv:disabled{opacity:.3}
+.star{position:absolute;top:3px;right:6px;font-style:normal;font-size:16px;line-height:1;color:var(--gold)}
 .pt.on{box-shadow:inset 0 0 0 2px var(--gold)}
 .slots{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .slot{flex:1;min-width:64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;background:var(--panel);font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
@@ -246,6 +250,7 @@ function cName(c){if(!c)return'Unknown';const n=id=>{const p=PM.get(id);return p
 const cLabel=c=>c&&c.nick?c.nick:cName(c);
 const oppKey=o=>o?[sysOf(o),o.tag||'',...Object.keys(SLOT_T).map(k=>o[k]||'')].join('|'):'';
 const oppEmpty=o=>!o||(!o.tag&&!Object.keys(SLOT_T).some(k=>o[k]));
+const favFirst=ps=>{if(ps.length&&ps[0].t==='R')ps=[...ps].sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}));return[...ps.filter(p=>p.fav),...ps.filter(p=>!p.fav)]};
 const tyPill=t=>t?`<span class="ty ty-${esc(t)}">${esc(t)}</span>`:'';
 function dupParts(ids){const seen=new Set(),d=new Set();ids.map(combo).filter(Boolean).forEach(c=>SYS[sysOf(c)].s.forEach(k=>{const v=c[k];if(!v||k==='lock')return;if(seen.has(v))d.add(v);seen.add(v)}));return[...d].map(id=>PM.get(id)).filter(Boolean).map(p=>p.n)}
 function mScore(m){if(m.so)return{me:+m.so.me||0,opp:+m.so.opp||0};let me=0,opp=0;for(const b of m.battles){if(b.w==='me')me+=PTS[b.f]||0;else if(b.w==='opp')opp+=PTS[b.f]||0}return{me,opp}}
@@ -322,12 +327,15 @@ function vTour(t){const a=agg(t.matches),nb=a.bw+a.bl;const dups=dupParts(t.deck
 function vCombos(){const a=agg(tours().filter(t=>t.kind!=='practice').flatMap(t=>t.matches));const l=lib();
   const cs=[...l.combos].sort((x,y)=>((a.c.get(y.id)||{}).b||0)-((a.c.get(x.id)||{}).b||0));
   return topBar()+`<button class="btn" data-a="newCombo">New combo</button><div class="stack" style="margin-top:12px">${cs.map(c=>comboRow(c,a.c.get(c.id))).join('')||'<div class="note">No combos yet. Build one from your parts.</div>'}</div><p class="small mute">Win rates count tournament battles only. Parts are managed in the Parts tab.</p>`}
-function vParts(){const l=lib();const ps=l.parts.filter(p=>p.t===ui.pf).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}));const withPh=ps.filter(p=>photo(p.id)).length;const q=(ui.pq||'').toLowerCase();
-  return topBar()+`<button class="btn" data-a="addPart">Add a part</button>
-  <div class="mini" style="margin:12px 0 10px">${Object.keys(TYPES).map(t=>`<button data-a="pf" data-v="${t}" style="${ui.pf===t?'box-shadow:inset 0 -3px 0 var(--gold);color:var(--ink)':'color:var(--mute)'}">${TYPES[t]}s <span class="num">${l.parts.filter(p=>p.t===t).length}</span></button>`).join('')}</div>
+function vParts(){const l=lib();const ps=favFirst(l.parts.filter(p=>p.t===ui.pf));const nf=ps.filter(p=>p.fav).length;const withPh=ps.filter(p=>photo(p.id)).length;const q=(ui.pq||'').toLowerCase();const canRo=ui.pf!=='R';const ro=ui.ro&&canRo;
+  const types=`<div class="mini" style="margin:12px 0 10px">${Object.keys(TYPES).map(t=>`<button data-a="pf" data-v="${t}" style="${ui.pf===t?'box-shadow:inset 0 -3px 0 var(--gold);color:var(--ink)':'color:var(--mute)'}">${TYPES[t]}s <span class="num">${l.parts.filter(p=>p.t===t).length}</span></button>`).join('')}</div>`;
+  if(ro){const mv=(p,dir,lab,sym,off)=>`<button class="mv" data-a="mv" data-id="${p.id}" data-dir="${dir}" aria-label="${lab} ${esc(p.n)}" ${off?'disabled':''}>${sym}</button>`;
+    return topBar()+`<button class="btn" data-a="ro">Done reordering</button>`+types+`<p class="small mute" style="margin:0 0 10px">Use the arrows to move a ${TYPES[ui.pf].toLowerCase()}. Favorites stay in their own group at the top.</p>
+    <div class="stack" style="gap:4px">${ps.map(p=>{const g=ps.filter(x=>!!x.fav===!!p.fav),k=g.indexOf(p),first=k===0,last=k===g.length-1;return`<div class="item" style="padding:6px 8px;gap:8px">${tile(p.id)}<span class="grow t1">${p.fav?'<span style="color:var(--gold)">\u2605</span> ':''}${esc(p.n)}</span>${mv(p,'top','Move to top:','\u2912',first)}${mv(p,'up','Move up:','\u2191',first)}${mv(p,'down','Move down:','\u2193',last)}${mv(p,'bottom','Move to bottom:','\u2913',last)}</div>`}).join('')}</div>`}
+  return topBar()+`<div class="btns"><button class="btn" data-a="addPart">Add a part</button>${canRo&&ps.length>1?'<button class="btn ghost" data-a="ro" style="flex:0 0 auto;width:auto">Reorder</button>':''}</div>`+types+`
   <label class="field"><span>Search ${TYPES[ui.pf].toLowerCase()}s</span><input class="inp" id="pq" data-pq value="${esc(ui.pq||'')}" placeholder="Type a name" autocomplete="off"></label>
-  <p class="small mute" style="margin:8px 0 10px">${ps.length} ${TYPES[ui.pf].toLowerCase()}${ps.length===1?'':'s'}, ${withPh} with a photo. Tap a part to edit its name, type or photo.</p>
-  <div class="grid">${ps.map(p=>`<button class="pt" data-a="openPart" data-id="${p.id}" data-pn="${esc(p.n.toLowerCase())}" ${q&&!p.n.toLowerCase().includes(q)?'hidden':''}>${tile(p.id,'lg')}<span>${esc(p.n)}</span></button>`).join('')}</div>
+  <p class="small mute" style="margin:8px 0 10px">${ps.length} ${TYPES[ui.pf].toLowerCase()}${ps.length===1?'':'s'}, ${withPh} with a photo${nf?', '+nf+' favorite'+(nf===1?'':'s'):''}. ${canRo?'Favorites come first, then your order.':'Favorites come first, then number order.'} Tap a part to edit it.</p>
+  <div class="grid">${ps.map(p=>`<button class="pt" data-a="openPart" data-id="${p.id}" data-pn="${esc(p.n.toLowerCase())}" ${q&&!p.n.toLowerCase().includes(q)?'hidden':''}>${tile(p.id,'lg')}${p.fav?'<i class="star" aria-label="Favorite">\u2605</i>':''}<span>${esc(p.n)}</span></button>`).join('')}</div>
   ${ps.length?'':`<div class="note">No ${TYPES[ui.pf].toLowerCase()}s yet. Add the ones you own.</div>`}`}
 
 function grp(ms,kf){const g=new Map();for(const m of ms){if(m.so)continue;for(const b of m.battles){if(b.w==='draw'||b.f==='pen'||!PTS[b.f])continue;const k=kf(b,m);if(!k)continue;let s=g.get(k);if(!s){s={b:0,w:0,pf:0,pa:0};g.set(k,s)}s.b++;if(b.w==='me'){s.w++;s.pf+=PTS[b.f]}else s.pa+=PTS[b.f]}}return g}
@@ -410,14 +418,14 @@ function sMatch(sh){const t=DOCS.get('t:'+sh.tid),m=t.matches.find(x=>x.id===sh.
   </div>`}
 
 function sCombo(sh){const d=sh.d,mine=sh.mode==='mine';const sys=sysOf(d),slots=SYS[sys].s;if(!slots.includes(sh.slot))sh.slot=slots[0];
-  const t=SLOT_T[sh.slot];const ps=lib().parts.filter(p=>p.t===t).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}));const q=(sh.q||'').toLowerCase();
+  const t=SLOT_T[sh.slot];const ps=favFirst(lib().parts.filter(p=>p.t===t));const q=(sh.q||'').toLowerCase();
   return shead(mine?(d.id?'Edit combo':'New combo'):'Their combo')+`<div class="stack">
   <div class="seg">${Object.keys(SYS).map(k=>`<button class="${sys===k?'on':''}" data-a="sys" data-v="${k}">${SYS[k].n}</button>`).join('')}</div>
   <div class="slots">${slots.map(sl=>{const p=PM.get(d[sl]);return`<button class="slot ${sh.slot===sl?'on':''}" data-a="slot" data-v="${sl}">${tile(d[sl],'lg')}<span>${TYPES[SLOT_T[sl]]}</span><em>${p?esc(p.n):'\u2013'}</em></button>`}).join('')}</div>
   <div class="panel" style="text-align:center"><b style="font-family:var(--disp);font-style:italic;font-size:22px;text-transform:uppercase">${esc(cName(d))}</b></div>
   <label class="field"><span>Choose a ${TYPES[t].toLowerCase()}</span><input class="inp" id="c-q" data-filter value="${esc(sh.q||'')}" placeholder="Search or type a new name" autocomplete="off"></label>
   <button class="btn ghost sm" id="addq" data-a="addQ" ${q?'':'hidden'}>Add \u201c<b>${esc(sh.q||'')}</b>\u201d as a new ${TYPES[t].toLowerCase()}</button>
-  <div class="grid">${d[sh.slot]?`<button class="pt" data-a="pickPart" data-id=""><span class="tile lg empty">\u00d7</span><span>Clear</span></button>`:''}${ps.map(p=>`<button class="pt ${d[sh.slot]===p.id?'on':''}" data-a="pickPart" data-id="${p.id}" data-pn="${esc(p.n.toLowerCase())}" ${q&&!p.n.toLowerCase().includes(q)?'hidden':''}>${tile(p.id,'lg')}<span>${esc(p.n)}</span></button>`).join('')}</div>
+  <div class="grid">${d[sh.slot]?`<button class="pt" data-a="pickPart" data-id=""><span class="tile lg empty">\u00d7</span><span>Clear</span></button>`:''}${ps.map(p=>`<button class="pt ${d[sh.slot]===p.id?'on':''}" data-a="pickPart" data-id="${p.id}" data-pn="${esc(p.n.toLowerCase())}" ${q&&!p.n.toLowerCase().includes(q)?'hidden':''}>${tile(p.id,'lg')}${p.fav?'<i class="star" aria-label="Favorite">\u2605</i>':''}<span>${esc(p.n)}</span></button>`).join('')}</div>
   ${ps.length?'':`<div class="note">No ${TYPES[t].toLowerCase()}s saved yet. Type a name above to add one.</div>`}
   <div><div class="field"><span>Type${mine?'':' (optional)'}</span></div><div class="chips">${CTYPES.map(x=>`<button class="${d.tag===x?'on':''}" data-a="tag" data-v="${x}">${x}</button>`).join('')}</div></div>
   ${mine?`<label class="field"><span>Nickname (optional)</span><input class="inp" id="c-nick" data-b="nick" value="${esc(d.nick||'')}"></label>`:''}
@@ -431,6 +439,8 @@ function sPart(sh){const d=sh.d;const ph=sh.ph===undefined?(sh.pid?photo(sh.pid)
   <p class="small mute" style="margin:0">Take a picture of your own part or pick one from your gallery. It is cropped to a square.</p>
   <label class="field"><span>Type</span><select class="inp" id="p-t" data-b="t" data-rerender>${Object.keys(TYPES).map(t=>`<option value="${t}" ${d.t===t?'selected':''}>${TYPES[t]}</option>`).join('')}</select></label>
   <label class="field"><span>Name</span><input class="inp" id="p-name" data-b="name" value="${esc(d.name)}" placeholder="e.g. Wizard Rod, 9-60, Low Rush"></label>
+  <div class="chips"><button class="${d.fav?'on':''}" data-a="fav" aria-pressed="${d.fav?'true':'false'}">\u2605 ${d.fav?'Favorite':'Mark as favorite'}</button></div>
+  <p class="small mute" style="margin:0">Favorites are listed first in the Parts tab and the combo builder.</p>
   <button class="btn" data-a="savePart">${sh.pid?'Save part':'Add part'}</button>
   ${sh.pid?`<button class="btn danger ${ui.armed==='delPart'?'armed':''}" data-a="delPart" data-arm="delPart">${ui.armed==='delPart'?'Tap again to delete':'Delete part'}</button>`:''}</div>`}
 function sExport(sh){return shead('Backup')+`<div class="stack"><div class="note">${esc(sh.msg)}</div><textarea class="inp" id="exp" style="min-height:240px;font-size:12px" readonly>${esc(sh.text)}</textarea></div>`}
@@ -499,12 +509,17 @@ const A={
     if(d.id){c.id=d.id;const i=l.combos.findIndex(x=>x.id===d.id);l.combos[i]=c}else{c.id=uid();l.combos.push(c)}
     save('lib');ui.sheets.pop();const below=topS();if(below&&below.type==='tour'&&!d.id)below.d.deck.push(c.id);ui.armed=null;render()},
   delCombo(){const d=topS().d,l=lib();l.combos=l.combos.filter(c=>c.id!==d.id);save('lib');pop();toast('Combo deleted. Past battles keep their results.')},
-  openPart(d){const p=PM.get(d.id);push({type:'part',pid:p.id,d:{name:p.n,t:p.t}})},
+  openPart(d){const p=PM.get(d.id);push({type:'part',pid:p.id,d:{name:p.n,t:p.t,fav:!!p.fav}})},
+  ro(){ui.ro=!ui.ro;ui.pq='';render()},
+  mv(d){const l=lib(),p=l.parts.find(x=>x.id===d.id);if(!p)return;const g=favFirst(l.parts.filter(x=>x.t===p.t)).filter(x=>!!x.fav===!!p.fav),k=g.indexOf(p);
+    const ref=d.dir==='up'?g[k-1]:d.dir==='down'?g[k+1]:d.dir==='top'?g[0]:g[g.length-1];if(!ref||ref===p)return;
+    l.parts.splice(l.parts.indexOf(p),1);const at=l.parts.indexOf(ref)+(d.dir==='down'||d.dir==='bottom'?1:0);l.parts.splice(at,0,p);save('lib');render()},
+  fav(){const sh=topS();sh.d.fav=!sh.d.fav;render()},
   addPart(){push({type:'part',pid:null,d:{t:ui.pf,name:ui.pq||''}})},
   rmPhoto(){topS().ph=null;render()},
   savePart(){const sh=topS(),d=sh.d,n=d.name.trim(),l=lib();if(!n)return toast('Enter a name.');
     const clash=l.parts.find(p=>p.t===d.t&&p.n.toLowerCase()===n.toLowerCase()&&p.id!==sh.pid);if(clash)return toast('You already have a '+TYPES[d.t].toLowerCase()+' with that name.');
-    let p;if(sh.pid){p=PM.get(sh.pid);if(p.n!==n||p.t!==d.t){p.n=n;p.t=d.t;save('lib')}}else p=addPart(d.t,n);
+    let p;if(sh.pid){p=PM.get(sh.pid);if(p.n!==n||p.t!==d.t||!!p.fav!==!!d.fav){p.n=n;p.t=d.t;if(d.fav)p.fav=true;else delete p.fav;save('lib')}}else{p=addPart(d.t,n);if(d.fav){p.fav=true;save('lib')}}
     if(sh.ph===null&&photo(p.id)){DOCS.set('p:'+p.id,{u:0,del:true});save('p:'+p.id)}else if(typeof sh.ph==='string'){DOCS.set('p:'+p.id,{u:0,d:sh.ph});save('p:'+p.id)}
     ui.pf=d.t;ui.pq='';pop();toast(sh.pid?'Part saved.':'Part added.')},
   delPart(){const sh=topS(),l=lib();const usedBy=l.combos.find(c=>Object.keys(SLOT_T).some(k=>c[k]===sh.pid));if(usedBy){ui.armed=null;render();return toast('Used by '+cLabel(usedBy)+'. Change that combo first.')}
