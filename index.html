@@ -262,6 +262,8 @@ const combo=id=>lib().combos.find(c=>c.id===id);
 const photo=id=>{const p=DOCS.get('p:'+id);return p&&!p.del&&p.d?p.d:null};
 function abbr(p){if(p.t==='R')return p.n;const w=p.n.split(/[\s-]+/).filter(Boolean);if(p.t==='A')return p.n[0];if(w.length>1)return(w[0][0]+w[1][0]).toUpperCase();return p.t==='T'?p.n[0].toUpperCase():p.n.slice(0,2)}
 function tile(id,cls){const p=PM.get(id);if(!p)return`<span class="tile empty ${cls||''}">?</span>`;const ph=photo(id);return ph?`<span class="tile ${cls||''}"><img src="${ph}" alt=""></span>`:`<span class="tile g-${p.t} ${cls||''}">${esc(abbr(p))}</span>`}
+const cpk=c=>'c_'+c.id;
+function ctile(c,cls){const ph=c&&c.id?photo(cpk(c)):null;return ph?`<span class="tile ${cls||''}"><img src="${ph}" alt=""></span>`:tile(head(c),cls)}
 const head=c=>{if(!c)return null;const s=sysOf(c);return s==='cx'?(c.main||c.lock):s==='cxe'?(c.metal||c.over||c.lock):c.blade};
 function cName(c){if(!c)return'Unknown';const n=id=>{const p=PM.get(id);return p?p.n:''};const s=sysOf(c),a=PM.get(c.assist),al=a?a.n[0]:'';const lk=n(c.lock),lock=lk&&lk!=='Plastic'?lk:'';
   const ps=s==='cx'?[lock,n(c.main),al]:s==='cxe'?[lock,n(c.over),n(c.metal),al]:[n(c.blade)];if(s!=='inf')ps.push(n(c.ratchet));ps.push(n(c.bit));return ps.filter(Boolean).join(' ')||(c.tag?'Unknown '+c.tag.toLowerCase()+' type':'Unknown')}
@@ -301,7 +303,7 @@ const syncText=()=>({ok:'Synced',busy:'Saving',err:'Sync paused, saved on this d
 function topBar(){return`<div class="top"><div class="logo"><h1>Beyblade <span class="hl">Tracker</span></h1></div><span id="sync" class="sync ${ui.sync==='ok'?'ok':ui.sync==='busy'?'busy':ui.sync==='err'?'err':''}"><i></i><span>${syncText()}</span></span></div>`}
 function recOf(a){return`${a.mw}-${a.ml}${a.md?'-'+a.md:''}`}
 function tourRow(t){const a=agg(t.matches);return`<button class="item ${t.kind==='practice'?'p':'t'}" data-a="openTour" data-id="${t.id}"><span class="grow"><span class="t1">${esc(t.name)} ${t.demo?'<span class="pill ex">Example</span>':''}</span><br><span class="t2">${fdate(t.date)} · ${t.kind==='practice'?'Practice':esc(t.format||'Tournament')}${t.place?' · Placed '+esc(t.place):''}</span></span><span class="rec num">${recOf(a)}</span></button>`}
-function comboRow(c,st,act){return`<button class="item" data-a="${act||'openCombo'}" data-id="${c.id}">${tile(head(c))}<span class="grow"><span class="t1">${esc(cLabel(c))}</span><br><span class="t2">${c.nick?esc(cName(c))+' · ':''}${st&&st.b?st.b+' battles · '+st.w+'-'+(st.b-st.w):'No battles yet'}</span> ${tyPill(c.tag)}</span><span class="rec num">${st?pct(st.w,st.b):'–'}</span></button>`}
+function comboRow(c,st,act){return`<button class="item" data-a="${act||'openCombo'}" data-id="${c.id}">${ctile(c)}<span class="grow"><span class="t1">${esc(cLabel(c))}</span><br><span class="t2">${c.nick?esc(cName(c))+' · ':''}${st&&st.b?st.b+' battles · '+st.w+'-'+(st.b-st.w):'No battles yet'}</span> ${tyPill(c.tag)}</span><span class="rec num">${st?pct(st.w,st.b):'–'}</span></button>`}
 function mixBar(f,total){if(!total)return'<div class="mix"></div>';return'<div class="mix">'+FIN.map(k=>`<i class="c-${k}" style="width:${f[k]/total*100}%"></i>`).join('')+'</div>'}
 function mixLegend(f){return'<div class="legend">'+FIN.map(k=>`<span><i class="sw c-${k}"></i>${FN[k]} <b class="num">${f[k]}</b></span>`).join('')+'</div>'}
 
@@ -334,7 +336,7 @@ function vTour(t){const a=agg(t.matches),nb=a.bw+a.bl;const dups=dupParts(t.deck
     <div class="stat gold"><b class="num">${pct(a.bw,nb)}</b><span>Battle win</span></div>
     <div class="stat gold"><b class="num">${a.pf}-${a.pa}</b><span>Points</span></div>
     <div class="stat opp"><b>${esc(t.place||'–')}</b><span>Placed</span></div></div>
-  <h2>Deck</h2>${(t.deck||[]).length?`<div class="picks">${t.deck.map(id=>{const c=combo(id);return`<div class="pick">${tile(head(c),'lg')}<span>${esc(cLabel(c))}</span></div>`}).join('')}</div>`:'<div class="note">No deck registered. Edit the event to add one.</div>'}
+  <h2>Deck</h2>${(t.deck||[]).length?`<div class="picks">${t.deck.map(id=>{const c=combo(id);return`<div class="pick">${ctile(c,'lg')}<span>${esc(cLabel(c))}</span></div>`}).join('')}</div>`:'<div class="note">No deck registered. Edit the event to add one.</div>'}
   ${dups.length?`<div class="warn" style="margin-top:8px">Repeated parts in this deck: ${esc(dups.join(', '))}</div>`:''}
   <h2>Matches</h2><div class="stack"><button class="btn" data-a="newMatch">Add match</button>
   ${t.matches.map(m=>{const s=mScore(m);const r=!mPlayed(m)?'':s.me>s.opp?'w':s.me<s.opp?'l':'';return`<button class="item" data-a="openMatch" data-id="${m.id}"><span class="grow"><span class="t1">vs ${esc(oppName(m.opp))}</span><br><span class="t2">${esc(m.round||'Match')}${m.so?' · score only':' · '+m.battles.length+' battles'}${!m.so&&!m.done?' · in progress':''}</span></span><span class="rec num">${s.me}-${s.opp}</span>${r?`<span class="pill ${r}">${r==='w'?'Win':'Loss'}</span>`:'<span class="pill">'+(mPlayed(m)?'Draw':'New')+'</span>'}</button>`}).join('')}</div>
@@ -404,7 +406,7 @@ function sTour(sh){const d=sh.d,l=lib();const dups=dupParts(d.deck);
   <div class="two"><label class="field"><span>Organizer</span><input class="inp" id="t-org" data-b="org" value="${esc(d.org)}"></label>
   <label class="field"><span>Players</span><input class="inp" id="t-parts" inputmode="numeric" data-b="parts" value="${esc(d.parts)}"></label></div>
   <label class="field"><span>Final placement</span><input class="inp" id="t-place" data-b="place" value="${esc(d.place)}" placeholder="e.g. 3rd, Top 8"></label>
-  <div><div class="field"><span>Deck, in launch order</span></div><div class="stack">${l.combos.map(c=>{const i=d.deck.indexOf(c.id);return`<button class="item" style="${i>=0?'border-left-color:var(--gold)':''}" data-a="deckToggle" data-id="${c.id}">${tile(head(c))}<span class="grow t1">${esc(cLabel(c))}</span>${i>=0?`<span class="pill g">${i+1}</span>`:''}</button>`}).join('')}<button class="btn ghost sm" data-a="newCombo">Build a new combo</button></div>
+  <div><div class="field"><span>Deck, in launch order</span></div><div class="stack">${l.combos.map(c=>{const i=d.deck.indexOf(c.id);return`<button class="item" style="${i>=0?'border-left-color:var(--gold)':''}" data-a="deckToggle" data-id="${c.id}">${ctile(c)}<span class="grow t1">${esc(cLabel(c))}</span>${i>=0?`<span class="pill g">${i+1}</span>`:''}</button>`}).join('')}<button class="btn ghost sm" data-a="newCombo">Build a new combo</button></div>
   ${dups.length?`<div class="warn" style="margin-top:8px">Repeated parts: ${esc(dups.join(', '))}</div>`:''}</div>
   <label class="field"><span>Notes</span><textarea class="inp" id="t-notes" data-b="notes">${esc(d.notes)}</textarea></label>
   <button class="btn" data-a="saveTour">Save event</button>
@@ -426,7 +428,7 @@ function sMatch(sh){const t=DOCS.get('t:'+sh.tid),m=t.matches.find(x=>x.id===sh.
   <div class="stack">
   <div class="board cut"><div class="side me"><span>Me</span><b class="num">${s.me}</b></div><div class="mid">${esc(m.round||'Match')}<br>First to ${ptw}</div><div class="side opp"><span>${esc(oppName(m.opp))}</span><b class="num">${s.opp}</b></div></div>
   ${over?`<div class="banner ${s.me>s.opp?'w':'l'}">${s.me>s.opp?'Match won':'Match lost'}</div>`:''}
-  <div><h2 style="margin-top:6px">My bey</h2><div class="picks">${deck.map(c=>`<button class="pick me ${sh.my===c.id?'on':''}" data-a="pickMy" data-id="${c.id}">${tile(head(c))}<span>${esc(cLabel(c))}</span></button>`).join('')||'<div class="note grow">No combos yet. You can still log results.</div>'}</div></div>
+  <div><h2 style="margin-top:6px">My bey</h2><div class="picks">${deck.map(c=>`<button class="pick me ${sh.my===c.id?'on':''}" data-a="pickMy" data-id="${c.id}">${ctile(c)}<span>${esc(cLabel(c))}</span></button>`).join('')||'<div class="note grow">No combos yet. You can still log results.</div>'}</div></div>
   <div><h2 style="margin-top:6px">Their bey</h2><div class="picks"><button class="pick opp ${!sh.opp?'on':''}" data-a="pickOpp" data-i="-1"><span class="tile empty">?</span><span>Unknown</span></button>${seen.map((o,i)=>`<button class="pick opp ${sh.opp&&oppKey(sh.opp)===oppKey(o)?'on':''}" data-a="pickOpp" data-i="${i}">${tile(head(o))}<span>${esc(cName(o))}</span></button>`).join('')}<button class="pick" data-a="setOpp"><span class="tile empty">+</span><span>Set combo</span></button></div></div>
   <div><h2 style="margin-top:6px">My side of the stadium</h2><div class="chips">${[['B','B side'],['X','X side']].map(([k,n])=>`<button class="${sh.side===k?'on':''}" data-a="side" data-v="${k}">${n}</button>`).join('')}</div></div>
   <div><div class="colh" style="margin:8px 0 6px"><span>I won by</span><span>They won by</span></div>
@@ -447,7 +449,7 @@ function comboHist(cid,hf){const out=[],tot={b:0,w:0,pf:0,pa:0,ev:0};let mxF=1,m
 function dvRow(lab,a,b,mx,ca,cb,cls){return`<div class="dv ${cls||''}"><span class="dvn me num ${a?'':'z'}">${a}</span><div class="dvl"><i style="width:${a/mx*100}%;background:${ca}"></i></div><span class="dvk">${lab}</span><div class="dvr"><i style="width:${b/mx*100}%;background:${cb}"></i></div><span class="dvn opp num ${b?'':'z'}">${b}</span></div>`}
 function comboTop(sh){const c=combo(sh.d.id)||sh.d;
   return`<div class="shead"><button class="x" data-a="pop">‹ Back</button><h1>Combo</h1><span style="min-width:44px"></span></div>
-  <div class="row" style="gap:12px;margin-bottom:12px">${tile(head(c),'lg')}<span class="grow"><span class="t1" style="font-weight:700;font-size:18px">${esc(cLabel(c))}</span><br><span class="t2 small mute">${c.nick?esc(cName(c))+' ':''}</span>${tyPill(c.tag)}</span></div>
+  <div class="row" style="gap:12px;margin-bottom:12px">${ctile(c,'lg')}<span class="grow"><span class="t1" style="font-weight:700;font-size:18px">${esc(cLabel(c))}</span><br><span class="t2 small mute">${c.nick?esc(cName(c))+' ':''}</span>${tyPill(c.tag)}</span></div>
   <div class="seg" style="margin-bottom:12px">${[['hist','Match history'],['edit','Edit combo']].map(([k,n])=>`<button class="${sh.view===k?'on':''}" data-a="cview" data-v="${k}">${n}</button>`).join('')}</div>`}
 function sHist(sh){const H=comboHist(sh.d.id,sh.hf||'all'),T=H.tot;
   const filt=`<div class="chips" style="margin-bottom:10px">${[['all','All'],['tournament','Tournaments'],['practice','Practice']].map(([k,n])=>`<button class="${(sh.hf||'all')===k?'on':''}" data-a="hf" data-v="${k}">${n}</button>`).join('')}</div>`;
@@ -464,6 +466,7 @@ function sHist(sh){const H=comboHist(sh.d.id,sh.hf||'all'),T=H.tot;
 function sCombo(sh){if(sh.mode==='mine'&&sh.d.id&&sh.view==='hist')return comboTop(sh)+sHist(sh);const d=sh.d,mine=sh.mode==='mine';const sys=sysOf(d),slots=SYS[sys].s;if(!slots.includes(sh.slot))sh.slot=slots[0];
   const t=SLOT_T[sh.slot];const ps=favFirst(lib().parts.filter(p=>p.t===t));const q=(sh.q||'').toLowerCase();
   return(mine&&d.id&&sh.view?comboTop(sh):shead(mine?(d.id?'Edit combo':'New combo'):'Their combo'))+`<div class="stack">
+  ${mine?(()=>{const ph=sh.ph===undefined?(d.id?photo(cpk(d)):null):sh.ph;return`<div class="row" style="gap:12px;align-items:center"><span class="tile ${ph?'':'g-'+((PM.get(head(d))||{}).t||'B')}" style="width:96px;height:96px;font-size:30px">${ph?`<img src="${ph}" alt="">`:esc(head(d)&&PM.get(head(d))?abbr(PM.get(head(d))):'?')}</span><span class="grow stack" style="gap:6px"><span class="small mute">Combo picture. Without one, the main part's picture is used.</span><span class="btns"><label class="btn ghost sm">${ph?'Replace':'Add photo'}<input type="file" accept="image/*" data-file="photo" hidden></label>${ph?'<button class="btn ghost sm" data-a="rmPhoto">Remove</button>':''}</span></span></div>`})():''}
   <div class="seg">${Object.keys(SYS).map(k=>`<button class="${sys===k?'on':''}" data-a="sys" data-v="${k}">${SYS[k].n}</button>`).join('')}</div>
   <div class="slots">${slots.map(sl=>{const p=PM.get(d[sl]);return`<button class="slot ${sh.slot===sl?'on':''}" data-a="slot" data-v="${sl}">${tile(d[sl],'lg')}<span>${TYPES[SLOT_T[sl]]}</span><em>${p?esc(p.n):'\u2013'}</em></button>`}).join('')}</div>
   <div class="panel" style="text-align:center"><b style="font-family:var(--disp);font-style:italic;font-size:22px;text-transform:uppercase">${esc(cName(d))}</b></div>
@@ -556,9 +559,10 @@ const A={
     if(sh.mode==='opp'){ui.sheets.pop();const below=topS();below.opp=oppEmpty(c)?null:c;ui.armed=null;render();return}
     if(!head(c))return toast('Pick at least the main part of the blade.');c.nick=(d.nick||'').trim();c.tag=d.tag||'';if(d.demo)c.demo=true;const l=lib();
     if(d.id){c.id=d.id;const i=l.combos.findIndex(x=>x.id===d.id);l.combos[i]=c}else{c.id=uid();l.combos.push(c)}
-    save('lib');if(d.id&&sh.view){sh.view='hist';sh.d=clone(c);render();const el=document.querySelector('.sheet');if(el)el.scrollTop=0;return toast('Combo saved.')}
+    save('lib');const pk='p:'+cpk(c);if(sh.ph===null&&photo(cpk(c))){DOCS.set(pk,{u:0,del:true});save(pk)}else if(typeof sh.ph==='string'){DOCS.set(pk,{u:0,d:sh.ph});save(pk)}delete sh.ph;
+    if(d.id&&sh.view){sh.view='hist';sh.d=clone(c);render();const el=document.querySelector('.sheet');if(el)el.scrollTop=0;return toast('Combo saved.')}
     ui.sheets.pop();const below=topS();if(below&&below.type==='tour'&&!d.id)below.d.deck.push(c.id);ui.armed=null;render()},
-  delCombo(){const d=topS().d,l=lib();l.combos=l.combos.filter(c=>c.id!==d.id);save('lib');pop();toast('Combo deleted. Past battles keep their results.')},
+  delCombo(){const d=topS().d,l=lib();l.combos=l.combos.filter(c=>c.id!==d.id);save('lib');if(photo(cpk(d))){DOCS.set('p:'+cpk(d),{u:0,del:true});save('p:'+cpk(d))}pop();toast('Combo deleted. Past battles keep their results.')},
   openPart(d){const p=PM.get(d.id);push({type:'part',pid:p.id,d:{name:p.n,t:p.t,fav:!!p.fav}})},
   ro(){ui.ro=!ui.ro;ui.pq='';render()},
   mv(d){const l=lib(),p=l.parts.find(x=>x.id===d.id);if(!p)return;const g=favFirst(l.parts.filter(x=>x.t===p.t)).filter(x=>!!x.fav===!!p.fav),k=g.indexOf(p);
