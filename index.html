@@ -76,6 +76,7 @@ h2{font-size:15px;font-weight:700;color:var(--mute);letter-spacing:.12em;margin:
 .seg button{padding:7px 14px;font-family:var(--disp);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .seg button.on{background:var(--raise);color:var(--ink);box-shadow:inset 0 -2px 0 var(--me)}
 .tile{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.02em;background:var(--raise);color:#fff;overflow:hidden;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
+.tile.ph{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
 .tile img{width:100%;height:100%;object-fit:cover;display:block}
 .tile.lg{width:64px;height:64px;font-size:22px}
 .tile.empty{color:var(--mute);background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
@@ -261,9 +262,9 @@ const tours=()=>[...DOCS].filter(([k,v])=>k[0]==='t'&&!v.del).map(([,v])=>v).sor
 const combo=id=>lib().combos.find(c=>c.id===id);
 const photo=id=>{const p=DOCS.get('p:'+id);return p&&!p.del&&p.d?p.d:null};
 function abbr(p){if(p.t==='R')return p.n;const w=p.n.split(/[\s-]+/).filter(Boolean);if(p.t==='A')return p.n[0];if(w.length>1)return(w[0][0]+w[1][0]).toUpperCase();return p.t==='T'?p.n[0].toUpperCase():p.n.slice(0,2)}
-function tile(id,cls){const p=PM.get(id);if(!p)return`<span class="tile empty ${cls||''}">?</span>`;const ph=photo(id);return ph?`<span class="tile ${cls||''}"><img src="${ph}" alt=""></span>`:`<span class="tile g-${p.t} ${cls||''}">${esc(abbr(p))}</span>`}
+function tile(id,cls){const p=PM.get(id);if(!p)return`<span class="tile empty ${cls||''}">?</span>`;const ph=photo(id);return ph?`<span class="tile ph ${cls||''}"><img src="${ph}" alt=""></span>`:`<span class="tile g-${p.t} ${cls||''}">${esc(abbr(p))}</span>`}
 const cpk=c=>'c_'+c.id;
-function ctile(c,cls){const ph=c&&c.id?photo(cpk(c)):null;return ph?`<span class="tile ${cls||''}"><img src="${ph}" alt=""></span>`:tile(head(c),cls)}
+function ctile(c,cls){const ph=c&&c.id?photo(cpk(c)):null;return ph?`<span class="tile ph ${cls||''}"><img src="${ph}" alt=""></span>`:tile(head(c),cls)}
 const head=c=>{if(!c)return null;const s=sysOf(c);return s==='cx'?(c.main||c.lock):s==='cxe'?(c.metal||c.over||c.lock):c.blade};
 function cName(c){if(!c)return'Unknown';const n=id=>{const p=PM.get(id);return p?p.n:''};const s=sysOf(c),a=PM.get(c.assist),al=a?a.n[0]:'';const lk=n(c.lock),lock=lk&&lk!=='Plastic'?lk:'';
   const ps=s==='cx'?[lock,n(c.main),al]:s==='cxe'?[lock,n(c.over),n(c.metal),al]:[n(c.blade)];if(s!=='inf')ps.push(n(c.ratchet));ps.push(n(c.bit));return ps.filter(Boolean).join(' ')||(c.tag?'Unknown '+c.tag.toLowerCase()+' type':'Unknown')}
@@ -468,7 +469,7 @@ function sHist(sh){const H=comboHist(sh.d.id,sh.hf||'all'),T=H.tot;
 function sCombo(sh){if(sh.mode==='mine'&&sh.d.id&&sh.view==='hist')return comboTop(sh)+sHist(sh);const d=sh.d,mine=sh.mode==='mine';const sys=sysOf(d),slots=SYS[sys].s;if(!slots.includes(sh.slot))sh.slot=slots[0];
   const t=SLOT_T[sh.slot];const ps=favFirst(lib().parts.filter(p=>p.t===t));const q=(sh.q||'').toLowerCase();
   return(mine&&d.id&&sh.view?comboTop(sh):shead(mine?(d.id?'Edit combo':'New combo'):'Their combo'))+`<div class="stack">
-  ${mine?(()=>{const ph=sh.ph===undefined?(d.id?photo(cpk(d)):null):sh.ph;return`<div class="row" style="gap:12px;align-items:center"><span class="tile ${ph?'':'g-'+((PM.get(head(d))||{}).t||'B')}" style="width:96px;height:96px;font-size:30px">${ph?`<img src="${ph}" alt="">`:esc(head(d)&&PM.get(head(d))?abbr(PM.get(head(d))):'?')}</span><span class="grow stack" style="gap:6px"><span class="small mute">Combo picture. Without one, the main part's picture is used.</span><span class="btns"><label class="btn ghost sm">${ph?'Replace':'Add photo'}<input type="file" accept="image/*" data-file="photo" hidden></label>${ph?'<button class="btn ghost sm" data-a="rmPhoto">Remove</button>':''}</span></span></div>`})():''}
+  ${mine?(()=>{const ph=sh.ph===undefined?(d.id?photo(cpk(d)):null):sh.ph;return`<div class="row" style="gap:12px;align-items:center"><span class="tile ${ph?'ph':'g-'+((PM.get(head(d))||{}).t||'B')}" style="width:96px;height:96px;font-size:30px">${ph?`<img src="${ph}" alt="">`:esc(head(d)&&PM.get(head(d))?abbr(PM.get(head(d))):'?')}</span><span class="grow stack" style="gap:6px"><span class="small mute">Combo picture. Without one, the main part's picture is used.</span><span class="btns"><label class="btn ghost sm">${ph?'Replace':'Add photo'}<input type="file" accept="image/*,.bin,.webp,.avif" data-file="photo" hidden></label>${ph?'<button class="btn ghost sm" data-a="rmPhoto">Remove</button>':''}</span></span></div>`})():''}
   <div class="seg">${Object.keys(SYS).map(k=>`<button class="${sys===k?'on':''}" data-a="sys" data-v="${k}">${SYS[k].n}</button>`).join('')}</div>
   <div class="slots">${slots.map(sl=>{const p=PM.get(d[sl]);return`<button class="slot ${sh.slot===sl?'on':''}" data-a="slot" data-v="${sl}">${tile(d[sl],'lg')}<span>${TYPES[SLOT_T[sl]]}</span><em>${p?esc(p.n):'\u2013'}</em></button>`}).join('')}</div>
   <div class="panel" style="text-align:center"><b style="font-family:var(--disp);font-style:italic;font-size:22px;text-transform:uppercase">${esc(cName(d))}</b></div>
@@ -483,8 +484,8 @@ function sCombo(sh){if(sh.mode==='mine'&&sh.d.id&&sh.view==='hist')return comboT
 
 function sPart(sh){const d=sh.d;const ph=sh.ph===undefined?(sh.pid?photo(sh.pid):null):sh.ph;const fake={n:d.name||'?',t:d.t};
   return shead(sh.pid?'Edit part':'Add part')+`<div class="stack">
-  <div class="row" style="justify-content:center"><span class="tile g-${d.t}" style="width:170px;height:170px;font-size:52px">${ph?`<img src="${ph}" alt="">`:esc(abbr(fake))}</span></div>
-  <div class="btns"><label class="btn ghost sm">${ph?'Replace photo':'Add photo'}<input type="file" accept="image/*" data-file="photo" hidden></label>${ph?'<button class="btn ghost sm" data-a="rmPhoto">Remove photo</button>':''}</div>
+  <div class="row" style="justify-content:center"><span class="tile ${ph?'ph':'g-'+d.t}" style="width:170px;height:170px;font-size:52px">${ph?`<img src="${ph}" alt="">`:esc(abbr(fake))}</span></div>
+  <div class="btns"><label class="btn ghost sm">${ph?'Replace photo':'Add photo'}<input type="file" accept="image/*,.bin,.webp,.avif" data-file="photo" hidden></label>${ph?'<button class="btn ghost sm" data-a="rmPhoto">Remove photo</button>':''}</div>
   <p class="small mute" style="margin:0">Take a picture of your own part or pick one from your gallery. It is cropped to a square.</p>
   ${d.name.trim()?`<div class="note" style="border-left-color:var(--me)"><a class="link" href="${wikiUrl(d.t,d.name)}" target="_blank" rel="noopener noreferrer">Find a picture of ${esc(d.name.trim())} on Beyblade Wiki ↗</a><br><span class="small">Save the image there, then come back and tap ${ph?'Replace photo':'Add photo'}.</span></div>`:''}
   <label class="field"><span>Type</span><select class="inp" id="p-t" data-b="t" data-rerender>${Object.keys(TYPES).map(t=>`<option value="${t}" ${d.t===t?'selected':''}>${TYPES[t]}</option>`).join('')}</select></label>
@@ -597,7 +598,18 @@ function doImport(text){let j;try{j=JSON.parse(text)}catch(e){return toast('That
   if(!j||j.app!=='beyblade-tracker'||!Array.isArray(j.docs))return toast('That is not a Beyblade Tracker backup.');
   let n=0;for(const[k,v]of j.docs){if(typeof k!=='string'||!v||typeof v!=='object')continue;if(k!=='lib'&&!/^[tp]:[\w.~:@+-]+$/.test(k))continue;DOCS.set(k,v);save(k);n++}
   if(!lib())DOCS.set('lib',seedLib());migrate();render();toast('Restored '+n+' records.')}
-function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const S=200,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');const m=Math.min(im.width,im.height);g.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);res(c.toDataURL('image/jpeg',.75))};im.src=fr.result};fr.readAsDataURL(file)})}
+async function shrink(file){const buf=await file.arrayBuffer(),b=new Uint8Array(buf.slice(0,16));const sig=(o,t)=>[...t].every((ch,k)=>b[o+k]===ch.charCodeAt(0));
+  let type=file.type&&file.type.startsWith('image/')?file.type:'';
+  if(!type){if(b[0]===0x89&&sig(1,'PNG'))type='image/png';else if(b[0]===0xFF&&b[1]===0xD8)type='image/jpeg';else if(sig(0,'RIFF')&&sig(8,'WEBP'))type='image/webp';else if(sig(0,'GIF8'))type='image/gif';else if(sig(4,'ftypavi'))type='image/avif';else if(sig(4,'ftyp'))type='image/heic'}
+  const url=URL.createObjectURL(new Blob([buf],{type:type||'application/octet-stream'}));
+  try{const im=await new Promise((res,rej)=>{const x=new Image();x.onload=()=>res(x);x.onerror=rej;x.src=url});const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h)throw new Error('empty');
+    const t=document.createElement('canvas'),tw=Math.min(64,w),th=Math.min(64,h);t.width=tw;t.height=th;const tg=t.getContext('2d');tg.drawImage(im,0,0,tw,th);
+    const px=tg.getImageData(0,0,tw,th).data;let alpha=false;for(let k=3;k<px.length;k+=4)if(px[k]<250){alpha=true;break}
+    const S=240,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.imageSmoothingQuality='high';
+    if(alpha){const pad=S*.06,sc=Math.min((S-2*pad)/w,(S-2*pad)/h),dw=w*sc,dh=h*sc;g.drawImage(im,(S-dw)/2,(S-dh)/2,dw,dh);
+      const out=c.toDataURL('image/webp',.85);return out.startsWith('data:image/webp')?out:c.toDataURL('image/png')}
+    const m=Math.min(w,h);g.drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,S,S);return c.toDataURL('image/jpeg',.8)}
+  finally{URL.revokeObjectURL(url)}}
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const a=el.dataset.a;
   if(el.dataset.arm!==undefined&&ui.armed!==el.dataset.arm){ui.armed=el.dataset.arm;render();return}
@@ -609,7 +621,7 @@ function bind(e){const el=e.target;const sh=topS();
   if(el.dataset.filter!==undefined&&sh){sh.q=el.value;const q=el.value.toLowerCase();document.querySelectorAll('[data-pn]').forEach(t=>t.hidden=!!q&&!t.dataset.pn.includes(q));const ab=$('#addq');if(ab){ab.hidden=!q.trim();ab.querySelector('b').textContent=el.value}}
   if(el.dataset.set==='ptw'){lib().ptw=+el.value;save('lib')}}
 document.addEventListener('input',bind);
-document.addEventListener('change',async e=>{const el=e.target;if(el.dataset.file==='photo'){const f=el.files&&el.files[0];const sh=topS();if(!f||!sh)return;try{sh.ph=await shrink(f);render()}catch(x){toast('That image could not be read. Try a JPG or PNG.')}}
+document.addEventListener('change',async e=>{const el=e.target;if(el.dataset.file==='photo'){const f=el.files&&el.files[0];const sh=topS();if(!f||!sh)return;try{sh.ph=await shrink(f);render()}catch(x){toast('That image could not be read. Try saving it again, or use a JPG, PNG or WebP.')}}
   else if(el.dataset.file==='import'){const f=el.files&&el.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>doImport(String(fr.result));fr.readAsText(f)}
   else bind(e)});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['home','events','combos','parts','stats','data'].includes(h)&&h!==ui.tab){ui.tab=h;ui.tid=null;render()}});
