@@ -270,6 +270,8 @@ function cName(c){if(!c)return'Unknown';const n=id=>{const p=PM.get(id);return p
 const cLabel=c=>c&&c.nick?c.nick:cName(c);
 const oppKey=o=>o?[sysOf(o),o.tag||'',...Object.keys(SLOT_T).map(k=>o[k]||'')].join('|'):'';
 const oppEmpty=o=>!o||(!o.tag&&!Object.keys(SLOT_T).some(k=>o[k]));
+const WIKI_PRE={B:'Blade',L:'Lock Chip',M:'Main Blade',O:'Over Blade',E:'Metal Blade',A:'Assist Blade',R:'Ratchet',T:'Bit'};
+const wikiUrl=(t,n)=>'https://beyblade.fandom.com/wiki/Special:Search?scope=internal&navigationSearch=true&query='+encodeURIComponent(WIKI_PRE[t]+' - '+(t==='B'?n.trim().replace(/\s+/g,''):n.trim()));
 const favFirst=ps=>{if(ps.length&&ps[0].t==='R')ps=[...ps].sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}));return[...ps.filter(p=>p.fav),...ps.filter(p=>!p.fav)]};
 const tyPill=t=>t?`<span class="ty ty-${esc(t)}">${esc(t)}</span>`:'';
 function dupParts(ids){const seen=new Set(),d=new Set();ids.map(combo).filter(Boolean).forEach(c=>SYS[sysOf(c)].s.forEach(k=>{const v=c[k];if(!v||k==='lock')return;if(seen.has(v))d.add(v);seen.add(v)}));return[...d].map(id=>PM.get(id)).filter(Boolean).map(p=>p.n)}
@@ -484,6 +486,7 @@ function sPart(sh){const d=sh.d;const ph=sh.ph===undefined?(sh.pid?photo(sh.pid)
   <div class="row" style="justify-content:center"><span class="tile g-${d.t}" style="width:170px;height:170px;font-size:52px">${ph?`<img src="${ph}" alt="">`:esc(abbr(fake))}</span></div>
   <div class="btns"><label class="btn ghost sm">${ph?'Replace photo':'Add photo'}<input type="file" accept="image/*" data-file="photo" hidden></label>${ph?'<button class="btn ghost sm" data-a="rmPhoto">Remove photo</button>':''}</div>
   <p class="small mute" style="margin:0">Take a picture of your own part or pick one from your gallery. It is cropped to a square.</p>
+  ${d.name.trim()?`<div class="note" style="border-left-color:var(--me)"><a class="link" href="${wikiUrl(d.t,d.name)}" target="_blank" rel="noopener noreferrer">Find a picture of ${esc(d.name.trim())} on Beyblade Wiki ↗</a><br><span class="small">Save the image there, then come back and tap ${ph?'Replace photo':'Add photo'}.</span></div>`:''}
   <label class="field"><span>Type</span><select class="inp" id="p-t" data-b="t" data-rerender>${Object.keys(TYPES).map(t=>`<option value="${t}" ${d.t===t?'selected':''}>${TYPES[t]}</option>`).join('')}</select></label>
   <label class="field"><span>Name</span><input class="inp" id="p-name" data-b="name" value="${esc(d.name)}" placeholder="e.g. Wizard Rod, 9-60, Low Rush"></label>
   <div class="chips"><button class="${d.fav?'on':''}" data-a="fav" aria-pressed="${d.fav?'true':'false'}">\u2605 ${d.fav?'Favorite':'Mark as favorite'}</button></div>
